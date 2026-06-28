@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Parser</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #050505; color: #e0e0e0; min-height: 100vh; padding: 40px 20px; }
+
+        .header { text-align: center; margin-bottom: 40px; }
+        .header .badge { display: inline-flex; align-items: center; gap: 6px; background: #111; border: 0.5px solid #2a2a2a; border-radius: 20px; padding: 6px 14px; font-size: 11px; color: #6c47ff; margin-bottom: 16px; }
+        .header h1 { font-size: 32px; font-weight: 600; color: #fff; margin-bottom: 8px; }
+        .header h1 span { background: linear-gradient(135deg, #6c47ff, #00d4aa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .header p { font-size: 14px; color: #444; }
+
+        .container { max-width: 720px; margin: 0 auto; }
+
+        .upload-area { position: relative; border: 1.5px dashed #222; border-radius: 20px; padding: 50px 30px; text-align: center; background: #0a0a0a; cursor: pointer; transition: all 0.3s; margin-bottom: 16px; }
+        .upload-area:hover, .upload-area.dragover { border-color: #6c47ff; background: #0d0b1a; }
+        .upload-area .icon-wrap { width: 64px; height: 64px; border-radius: 16px; background: #111; border: 0.5px solid #222; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; transition: all 0.3s; }
+        .upload-area:hover .icon-wrap { border-color: #6c47ff; background: #1a1030; }
+        .upload-area .icon-wrap i { font-size: 28px; color: #6c47ff; }
+        .upload-area h3 { font-size: 15px; font-weight: 500; color: #fff; margin-bottom: 6px; }
+        .upload-area p { font-size: 12px; color: #444; }
+        .upload-area p span { color: #6c47ff; }
+        .filename-tag { display: inline-flex; align-items: center; gap: 6px; background: #111; border: 0.5px solid #6c47ff; border-radius: 20px; padding: 5px 14px; font-size: 12px; color: #a78bfa; margin-top: 14px; }
+        input[type="file"] { display: none; }
+
+        .btn { background: linear-gradient(135deg, #6c47ff, #00d4aa); color: #fff; border: none; padding: 14px 28px; border-radius: 14px; font-size: 14px; font-weight: 500; cursor: pointer; width: 100%; transition: opacity 0.2s, transform 0.1s; font-family: 'Inter', sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn:active { transform: scale(0.98); }
+        .btn i { font-size: 16px; }
+
+        .loading { display: none; text-align: center; padding: 30px; }
+        .loading .dots { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
+        .loading .dots span { width: 8px; height: 8px; border-radius: 50%; background: #6c47ff; animation: pulse 1.2s infinite; }
+        .loading .dots span:nth-child(2) { animation-delay: 0.2s; background: #8b5cf6; }
+        .loading .dots span:nth-child(3) { animation-delay: 0.4s; background: #00d4aa; }
+        @keyframes pulse { 0%,60%,100% { transform: scale(0.8); opacity: 0.4; } 30% { transform: scale(1.2); opacity: 1; } }
+        .loading p { font-size: 13px; color: #555; }
+
+        .result-box { display: none; margin-top: 24px; }
+
+        .result-header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 0.5px solid #1a1a1a; }
+        .result-header .check { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #6c47ff, #00d4aa); display: flex; align-items: center; justify-content: center; }
+        .result-header .check i { color: #fff; font-size: 16px; }
+        .result-header h2 { font-size: 16px; font-weight: 600; color: #fff; }
+        .result-header span { font-size: 12px; color: #444; margin-left: auto; }
+
+        .profile-card { background: #0a0a0a; border: 0.5px solid #1a1a1a; border-radius: 16px; padding: 20px; margin-bottom: 12px; display: flex; align-items: center; gap: 16px; }
+        .avatar { width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, #6c47ff22, #00d4aa22); border: 0.5px solid #6c47ff44; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 600; color: #a78bfa; flex-shrink: 0; }
+        .profile-info h3 { font-size: 16px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+        .profile-info p { font-size: 13px; color: #555; }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+        .info-card { background: #0a0a0a; border: 0.5px solid #1a1a1a; border-radius: 14px; padding: 16px; transition: border-color 0.2s; }
+        .info-card:hover { border-color: #2a2a2a; }
+        .info-card .card-label { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #444; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+        .info-card .card-label i { font-size: 14px; color: #6c47ff; }
+        .info-card p { font-size: 13px; color: #e0e0e0; }
+
+        .skills-card { background: #0a0a0a; border: 0.5px solid #1a1a1a; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+        .skills-card .card-label { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #444; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+        .skills-card .card-label i { font-size: 14px; color: #00d4aa; }
+        .skills-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+        .skill-chip { background: #111; border: 0.5px solid #1e1e2e; color: #a78bfa; padding: 5px 14px; border-radius: 20px; font-size: 12px; transition: all 0.2s; }
+        .skill-chip:hover { border-color: #6c47ff; background: #1a1030; }
+
+        .edu-card { background: #0a0a0a; border: 0.5px solid #1a1a1a; border-radius: 14px; padding: 16px; }
+        .edu-card .card-label { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #444; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+        .edu-card .card-label i { font-size: 14px; color: #00d4aa; }
+        .edu-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid #111; }
+        .edu-item:last-child { border-bottom: none; }
+        .edu-dot { width: 6px; height: 6px; border-radius: 50%; background: #6c47ff; margin-top: 6px; flex-shrink: 0; }
+        .edu-item p { font-size: 13px; color: #ccc; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="badge"><i class="ti ti-cpu"></i> AI Powered</div>
+            <h1>Resume <span>Parser</span></h1>
+            <p>Upload a PDF resume and extract candidate details instantly</p>
+        </div>
+
+        <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+            <div class="icon-wrap"><i class="ti ti-file-upload"></i></div>
+            <h3>Drop your resume here</h3>
+            <p>Supports <span>PDF</span> format only</p>
+            <div id="filenameTag" style="display:none;" class="filename-tag">
+                <i class="ti ti-file-text"></i>
+                <span id="filenameText"></span>
+            </div>
+        </div>
+
+        <input type="file" id="fileInput" accept=".pdf" onchange="handleFile(event)" />
+
+        <button class="btn" onclick="uploadResume()">
+            <i class="ti ti-scan"></i> Parse Resume
+        </button>
+
+        <div class="loading" id="loading">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <p>Analyzing resume with AI...</p>
+        </div>
+
+        <div class="result-box" id="resultBox">
+            <div class="result-header">
+                <div class="check"><i class="ti ti-check"></i></div>
+                <h2>Extracted Information</h2>
+                <span id="parsedTime"></span>
+            </div>
+
+            <div class="profile-card">
+                <div class="avatar" id="avatarInitials">?</div>
+                <div class="profile-info">
+                    <h3 id="resName">-</h3>
+                    <p>Candidate Profile</p>
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="info-card">
+                    <div class="card-label"><i class="ti ti-mail"></i> Email</div>
+                    <p id="resEmail">-</p>
+                </div>
+                <div class="info-card">
+                    <div class="card-label"><i class="ti ti-phone"></i> Phone</div>
+                    <p id="resPhone">-</p>
+                </div>
+            </div>
+
+            <div class="skills-card">
+                <div class="card-label"><i class="ti ti-code"></i> Skills Detected</div>
+                <div class="skills-wrap" id="resSkills"></div>
+            </div>
+
+            <div class="edu-card">
+                <div class="card-label"><i class="ti ti-school"></i> Education</div>
+                <div id="resEducation"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+
+        const uploadArea = document.getElementById('uploadArea');
+        uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+        uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+        uploadArea.addEventListener('drop', e => {
+            e.preventDefault(); uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.name.endsWith('.pdf')) { selectedFile = file; showFilename(file.name); }
+            else alert('Please drop a PDF file!');
+        });
+
+        function handleFile(event) {
+            selectedFile = event.target.files[0];
+            if (selectedFile) showFilename(selectedFile.name);
+        }
+
+        function showFilename(name) {
+            document.getElementById('filenameText').textContent = name;
+            document.getElementById('filenameTag').style.display = 'inline-flex';
+        }
+
+        function getInitials(name) {
+            if (!name || name === 'Not found') return '?';
+            return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+        }
+
+        async function uploadResume() {
+            if (!selectedFile) { alert('Please select a PDF file first!'); return; }
+            const formData = new FormData();
+            formData.append('resume', selectedFile);
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultBox').style.display = 'none';
+
+            const res = await fetch('/upload', { method: 'POST', body: formData });
+            const data = await res.json();
+
+            document.getElementById('loading').style.display = 'none';
+            if (data.error) { alert(data.error); return; }
+
+            document.getElementById('resName').textContent = data.name;
+            document.getElementById('resEmail').textContent = data.email;
+            document.getElementById('resPhone').textContent = data.phone;
+            document.getElementById('avatarInitials').textContent = getInitials(data.name);
+            document.getElementById('parsedTime').textContent = 'Parsed at ' + new Date().toLocaleTimeString();
+
+            const skillsWrap = document.getElementById('resSkills');
+            skillsWrap.innerHTML = '';
+            data.skills.forEach(skill => {
+                const chip = document.createElement('span');
+                chip.className = 'skill-chip';
+                chip.textContent = skill;
+                skillsWrap.appendChild(chip);
+            });
+
+            const eduWrap = document.getElementById('resEducation');
+            eduWrap.innerHTML = '';
+            data.education.forEach(edu => {
+                const div = document.createElement('div');
+                div.className = 'edu-item';
+                div.innerHTML = '<div class="edu-dot"></div><p>' + edu + '</p>';
+                eduWrap.appendChild(div);
+            });
+
+            document.getElementById('resultBox').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
